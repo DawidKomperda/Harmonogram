@@ -1,0 +1,15 @@
+{
+    "folders": [
+        {
+            "path": "projekt/harmonogram"
+        }
+    ],
+    "settings": {
+        "java.configuration.updateBuildConfiguration": "automatic",
+        "code-runner.executorMap": {
+            "java": "mvn -q compile exec:java"
+        },
+        "code-runner.cwd": "${workspaceFolder}",
+        "code-runner.runInTerminal": true
+    }
+}

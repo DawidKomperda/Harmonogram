@@ -1,0 +1,12 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Uruchom Harmonogram",
+            "request": "launch",
+            "mainClass": "pl.uczelnia.harmonogram.app.Main",
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

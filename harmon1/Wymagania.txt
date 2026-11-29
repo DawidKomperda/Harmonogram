@@ -1,0 +1,25 @@
+Wymagane
+
+MUST HAVE 
+- Harmonogram podzielony na dni i noce
+- Dodawac pracownikow
+- Usuwac pracownikow
+- Niektorzy pracownicy moga pracowac tylko w dni, noce albo obie 
+- Pracownicy nie moga pracowac w dni wolne wczesniej ustalone
+- Niektorzy pracownicy pracuja tylko w weekendy, albo od poniedzialku do piatku
+- Na kazdej zmianie musi byc przynajmniej jeden pracownik co potrafi obslugiwac bistro
+- Szef ma szablon w, ktory przypisuje ile potrzebuje pracownikow na dany dzien i na dana zmiane (dzień/noc)
+- Praconiwcy z umowa na prace musza miec zapewnione minimum 40 godzin pracy w tygodniu (ilosc zmian na dany miesiac moze sie zmieniac dlatego harmonogram musi to uwzgledniac)
+- Pracownik na pol etatu moze pracowaN maksymalnie 20 godzin w tygodniu (z taka sama zasada jak wyzej, harmonogram musi to uwzgledniac)
+- Pracownik na umowie o zlecenie ma ilosc zmian elastyczna
+- Niektorzy pracownicy moga pracowac tylko jezeli sa przynajmniej 2 inne osoby na zmianie
+- Niektorzy pracownicy dostaja dniowke tylko wtedy gdy nikt inny nie moze
+- Zmiany musza byc rowno rozlozone tygodniowo.
+- Maksymalnie 3 zmiany pod rzad, jezeli to jest ostateczna opcja
+- Niekotrzy pracownicy maja z gory ustalone dni pracy ktore musza byc w harmonogramie tak samo dni wolne 
+
+NICE TO HAVE
+- Szablon przenosi sie pomiedzy miesiacami
+- Nowi pracownicy dostaja role Nowy
+- W przypadku gdy szef chce zmienic harmonogram wystarczy ze kliknie na zmiane jednego pracownika z drugim
+- W przypadku gdy ktos zglosi l4 system automatycznie wyszukuje zastepstwa 
