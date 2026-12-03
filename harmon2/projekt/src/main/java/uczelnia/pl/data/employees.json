@@ -1,0 +1,163 @@
+[ {
+  "id" : "1",
+  "fullName" : "Adrian",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "2",
+  "fullName" : "Barbara",
+  "contractType" : "FULL_TIME",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "3",
+  "fullName" : "Martyna",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ {
+    "dayOfWeek" : "SATURDAY",
+    "shift" : "BOTH"
+  }, {
+    "dayOfWeek" : "FRIDAY",
+    "shift" : "NIGHT"
+  } ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "4",
+  "fullName" : "Janusz",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "ONLY_DAYS",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : false,
+  "workOnlyAsLastResort" : true,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "5",
+  "fullName" : "Elzbieta",
+  "contractType" : "FULL_TIME",
+  "shiftPreference" : "ONLY_DAYS",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : false,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : true
+}, {
+  "id" : "6",
+  "fullName" : "Patryk Gil",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "7",
+  "fullName" : "Dawid",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "ONLY_NIGHTS",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "8",
+  "fullName" : "Lukasz",
+  "contractType" : "FULL_TIME",
+  "shiftPreference" : "ONLY_NIGHTS",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "9",
+  "fullName" : "Patryk Jasiorowski",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "10",
+  "fullName" : "Sylwia",
+  "contractType" : "FULL_TIME",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "11",
+  "fullName" : "Kacper",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "WEEKENDS_ONLY",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "12",
+  "fullName" : "Piotr",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+}, {
+  "id" : "13",
+  "fullName" : "Marysia",
+  "contractType" : "CONTRACTOR",
+  "shiftPreference" : "BOTH",
+  "weeklyMode" : "BOTH",
+  "presetDaysOff" : [ ],
+  "presetWorkingDays" : [ ],
+  "operateBistro" : true,
+  "workOnlyAsLastResort" : false,
+  "new" : false,
+  "requiresAtLeastTwoOthers" : false
+} ]
