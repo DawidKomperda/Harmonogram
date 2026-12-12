@@ -1,4 +1,9 @@
 {
-    "java.configuration.updateBuildConfiguration": "interactive",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "code-runner.executorMap": {
+        "java": "mvn -q -f projekt/harmonogram/pom.xml compile exec:java"
+    },
+    "code-runner.cwd": "${workspaceFolder}",
+    "code-runner.runInTerminal": true,
     "java.compile.nullAnalysis.mode": "automatic"
 }

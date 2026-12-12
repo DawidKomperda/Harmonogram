@@ -1,0 +1,15 @@
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/AppDialogs.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/EmployeeManagementPane.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/EmployeeRepository.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/GuiApp.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/Main.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleManagementPane.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleRepository.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleRow.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleService.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleTableBuilder.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ShiftRequirementGrid.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/Employee.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/Schedule.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/Shift.java
+/home/brolveth/Documents/Harmonogram/harmon2/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/solver/HarmonogramConstraintProvider.java
