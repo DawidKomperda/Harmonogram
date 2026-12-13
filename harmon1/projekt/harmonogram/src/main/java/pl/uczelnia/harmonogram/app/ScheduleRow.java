@@ -26,19 +26,6 @@ final class ScheduleRow {
         statesByDate.put(shift.getDate(), shiftCode);
     }
 
-    SimpleStringProperty employeeNameProperty() {
-        return new SimpleStringProperty(employee.getFullName());
-    }
-
-    SimpleStringProperty shiftForDayProperty(int day) {
-        String value = statesByDate.entrySet().stream()
-                .filter(entry -> entry.getKey().getDayOfMonth() == day)
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .orElse("");
-        return new SimpleStringProperty(value);
-    }
-
     String stateFor(LocalDate date) {
         return statesByDate.getOrDefault(date, "");
     }

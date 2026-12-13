@@ -21,13 +21,16 @@ public final class GuiApp extends Application {
                 new EmployeeRepository(EmployeeRepository.defaultPath());
         ScheduleRepository scheduleRepository =
                 new ScheduleRepository(ScheduleRepository.defaultPath());
+        ShiftDemandRepository shiftDemandRepository =
+                new ShiftDemandRepository(ShiftDemandRepository.defaultPath());
         ScheduleService scheduleService = new ScheduleService(employeeRepository);
         Schedule initialSchedule = scheduleService.createProblem(YearMonth.now());
 
         EmployeeManagementPane employeePane =
                 new EmployeeManagementPane(initialSchedule.getEmployees(), employeeRepository);
         ScheduleManagementPane schedulePane = new ScheduleManagementPane(
-                initialSchedule.getEmployees(), initialSchedule, scheduleService, scheduleRepository);
+                initialSchedule.getEmployees(), initialSchedule, scheduleService,
+                scheduleRepository, shiftDemandRepository);
 
         TabPane tabs = new TabPane(
                 new Tab("Pracownicy", employeePane),

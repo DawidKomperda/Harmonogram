@@ -1,0 +1,128 @@
+{
+  "2026-12" : {
+    "2026-12-01" : {
+      "dayCount" : 2,
+      "nightCount" : 1
+    },
+    "2026-12-02" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-03" : {
+      "dayCount" : 4,
+      "nightCount" : 2
+    },
+    "2026-12-04" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-05" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-06" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-07" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-08" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-09" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-10" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-11" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-12" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-13" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-14" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-15" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-16" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-17" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-18" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-19" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-20" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-21" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-22" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-23" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-24" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-25" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-26" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-27" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-28" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-29" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-30" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    },
+    "2026-12-31" : {
+      "dayCount" : 3,
+      "nightCount" : 2
+    }
+  }
+}

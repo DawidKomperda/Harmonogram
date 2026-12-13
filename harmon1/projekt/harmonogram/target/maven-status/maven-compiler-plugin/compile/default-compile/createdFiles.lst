@@ -23,4 +23,5 @@ pl/uczelnia/harmonogram/app/EmployeeManagementPane$2.class
 pl/uczelnia/harmonogram/app/EmployeeRepository.class
 pl/uczelnia/harmonogram/app/EmployeeManagementPane$4.class
 pl/uczelnia/harmonogram/app/ScheduleTableBuilder$1.class
+pl/uczelnia/harmonogram/domain/DailyShiftDemand$1.class
 pl/uczelnia/harmonogram/app/ScheduleManagementPane$1.class

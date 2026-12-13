@@ -15,10 +15,15 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ButtonType;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import pl.uczelnia.harmonogram.domain.DailyShiftDemand;
 import pl.uczelnia.harmonogram.domain.Employee;
 import pl.uczelnia.harmonogram.domain.Schedule;
 
@@ -30,21 +35,27 @@ final class ScheduleManagementPane extends BorderPane {
     private final List<Employee> employees;
     private final ScheduleService scheduleService;
     private final ScheduleRepository scheduleRepository;
+    private final ShiftDemandRepository shiftDemandRepository;
     private final ScheduleTableBuilder tableBuilder;
     private final TableView<ScheduleRow> shiftTable = new TableView<>();
+    private final GridPane demandTable = new GridPane();
     private final ComboBox<Integer> yearBox = new ComboBox<>();
     private final ComboBox<Integer> monthBox = new ComboBox<>();
     private final Label scoreLabel = new Label("Brak wygenerowanego grafiku");
     private Schedule schedule;
+    private Map<LocalDate, DailyShiftDemand> shiftDemands;
+    private boolean shiftDemandsLoaded;
     private ScheduleRow selectedScheduleRow;
     private LocalDate selectedScheduleDate;
 
     ScheduleManagementPane(List<Employee> employees, Schedule initialSchedule,
-                          ScheduleService scheduleService, ScheduleRepository scheduleRepository) {
+                          ScheduleService scheduleService, ScheduleRepository scheduleRepository,
+                          ShiftDemandRepository shiftDemandRepository) {
         this.employees = employees;
         this.schedule = initialSchedule;
         this.scheduleService = scheduleService;
         this.scheduleRepository = scheduleRepository;
+        this.shiftDemandRepository = shiftDemandRepository;
         this.tableBuilder = new ScheduleTableBuilder(scheduleRepository);
         buildScreen();
     }
@@ -72,10 +83,14 @@ final class ScheduleManagementPane extends BorderPane {
                 new Label("Miesiąc:"), monthBox, generateButton, deleteScheduleButton, scoreLabel);
         controls.setPadding(new Insets(12));
 
-        YearMonth month = selectedMonth();
-        setCenter(shiftTable);
+        VBox scheduleContent = new VBox(0, demandTable, shiftTable);
+        VBox.setVgrow(shiftTable, Priority.ALWAYS);
+        ScrollPane scheduleScrollPane = new ScrollPane(scheduleContent);
+        scheduleScrollPane.setFitToHeight(true);
+        scheduleScrollPane.setPannable(true);
+        setCenter(scheduleScrollPane);
         setTop(controls);
-        configureScheduleTable(month, schedule, true);
+        refreshScheduleTable();
     }
 
     /**
@@ -84,7 +99,12 @@ final class ScheduleManagementPane extends BorderPane {
      */
     private void generateSchedule() {
         YearMonth month = selectedMonth();
-        Schedule problem = scheduleService.createProblem(month, employees);
+        if (!shiftDemandsLoaded) {
+            AppDialogs.showInputError(
+                    "Nie można wygenerować grafiku, ponieważ nie udało się wczytać obsady zmian.");
+            return;
+        }
+        Schedule problem = scheduleService.createProblem(month, employees, shiftDemands);
         int fixedShifts = employees.stream()
                 .filter(employee -> employee.getContractType() != Employee.ContractType.CONTRACTOR)
                 .mapToInt(employee -> requiredShifts(employee.getContractType()))
@@ -93,12 +113,18 @@ final class ScheduleManagementPane extends BorderPane {
                 .filter(employee -> employee.getContractType() == Employee.ContractType.CONTRACTOR)
                 .filter(employee -> employee.getWeeklyMode() == Employee.WeeklyMode.WEEKENDS_ONLY)
                 .filter(employee -> !employee.isWorkOnlyAsLastResort())
-                .count() * weekendDays(month);
+                .count() * weekendDaysWithDemand(month);
         int remainingShifts = problem.getShifts().size() - fixedShifts - weekendContractorShifts;
         boolean hasAvailableEmployee = employees.stream()
                 .anyMatch(employee -> employee.getContractType() == Employee.ContractType.CONTRACTOR
                         && employee.getWeeklyMode() != Employee.WeeklyMode.WEEKENDS_ONLY
                         && !employee.isWorkOnlyAsLastResort());
+        if (remainingShifts < 0) {
+            AppDialogs.showInputError("Zapotrzebowanie obejmuje " + problem.getShifts().size()
+                    + " zmian, ale umowy wymagają co najmniej "
+                    + (fixedShifts + weekendContractorShifts) + ".");
+            return;
+        }
         if (remainingShifts > 0 && !hasAvailableEmployee) {
             AppDialogs.showInputError("Po odjęciu " + fixedShifts
                     + " zmian pracowników etatowych oraz " + weekendContractorShifts
@@ -168,12 +194,24 @@ final class ScheduleManagementPane extends BorderPane {
             return;
         }
         YearMonth month = selectedMonth();
-        schedule = scheduleService.createProblem(month, employees);
+        try {
+            shiftDemands = shiftDemandRepository.load(month);
+            shiftDemandsLoaded = true;
+        } catch (IOException exception) {
+            AppDialogs.showStorageError("Nie udało się wczytać liczby zmian.", exception);
+            shiftDemands = ShiftDemandRepository.defaultsForMonth(month);
+            shiftDemandsLoaded = false;
+        }
+        schedule = scheduleService.createProblem(month, employees, shiftDemands);
         configureScheduleTable(month, schedule, true);
-        scoreLabel.setText("Grafik: " + month);
+        scoreLabel.setText(shiftDemandsLoaded
+                ? "Grafik: " + month
+                : "Nie wczytano zapotrzebowania: " + month);
     }
 
     private void configureScheduleTable(YearMonth month, Schedule result, boolean loadSavedStates) {
+        tableBuilder.configureDemandTable(demandTable, month, shiftDemands,
+                (date, demand) -> saveShiftDemand(month, date, demand));
         tableBuilder.configure(shiftTable, month, result, loadSavedStates,
                 (row, date) -> row == selectedScheduleRow && date.equals(selectedScheduleDate),
                 (row, date) -> {
@@ -183,6 +221,21 @@ final class ScheduleManagementPane extends BorderPane {
                     shiftTable.refresh();
                     editScheduleCell(row, date);
                 });
+    }
+
+    private void saveShiftDemand(YearMonth month, LocalDate date, DailyShiftDemand demand) {
+        DailyShiftDemand previousDemand = shiftDemands.put(date, demand);
+        try {
+            shiftDemandRepository.save(month, shiftDemands);
+            shiftDemandsLoaded = true;
+            scoreLabel.setText("Obsada zmieniona — wygeneruj grafik ponownie.");
+        } catch (IOException exception) {
+            shiftDemands.put(date, previousDemand);
+            tableBuilder.configureDemandTable(demandTable, month, shiftDemands,
+                    (changedDate, changedDemand) ->
+                            saveShiftDemand(month, changedDate, changedDemand));
+            AppDialogs.showStorageError("Nie udało się zapisać liczby zmian.", exception);
+        }
     }
 
     /**
@@ -272,7 +325,7 @@ final class ScheduleManagementPane extends BorderPane {
      */
     private int requiredShifts(Employee.ContractType contractType) {
         return switch (contractType) {
-            case FULL_TIME -> 13;
+            case FULL_TIME -> 14;
             case THREE_QUARTERS -> 10;
             case PART_TIME -> 6;
             case ONE_QUARTER -> 3;
@@ -280,15 +333,15 @@ final class ScheduleManagementPane extends BorderPane {
         };
     }
 
-    /**
-     * Counts Saturdays and Sundays so weekend-only contractors are included in capacity estimates.
-     */
-    private int weekendDays(YearMonth month) {
+    /** Counts weekend dates with at least one requested shift for capacity estimates. */
+    private int weekendDaysWithDemand(YearMonth month) {
         int weekendDays = 0;
         for (int day = 1; day <= month.lengthOfMonth(); day++) {
             LocalDate date = month.atDay(day);
-            if (date.getDayOfWeek() == java.time.DayOfWeek.SATURDAY
-                    || date.getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+            DailyShiftDemand demand = shiftDemands.get(date);
+            boolean hasDemand = demand.dayCount() > 0 || demand.nightCount() > 0;
+            if (hasDemand && (date.getDayOfWeek() == java.time.DayOfWeek.SATURDAY
+                    || date.getDayOfWeek() == java.time.DayOfWeek.SUNDAY)) {
                 weekendDays++;
             }
         }

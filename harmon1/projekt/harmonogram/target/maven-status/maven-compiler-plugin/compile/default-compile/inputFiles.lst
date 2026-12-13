@@ -8,6 +8,8 @@
 /home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleRow.java
 /home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleService.java
 /home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ScheduleTableBuilder.java
+/home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/app/ShiftDemandRepository.java
+/home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/DailyShiftDemand.java
 /home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/Employee.java
 /home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/ManualDayOff.java
 /home/brolveth/Documents/Harmonogram/harmon1/projekt/harmonogram/src/main/java/pl/uczelnia/harmonogram/domain/Schedule.java

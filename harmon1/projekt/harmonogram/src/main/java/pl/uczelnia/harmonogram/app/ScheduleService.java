@@ -5,12 +5,14 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
 import ai.timefold.solver.core.config.solver.EnvironmentMode;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.termination.TerminationConfig;
+import pl.uczelnia.harmonogram.domain.DailyShiftDemand;
 import pl.uczelnia.harmonogram.domain.Employee;
 import pl.uczelnia.harmonogram.domain.ManualDayOff;
 import pl.uczelnia.harmonogram.domain.Schedule;
@@ -21,9 +23,6 @@ import pl.uczelnia.harmonogram.solver.HarmonogramConstraintProvider;
  * Owns schedule creation and optimization so the JavaFX layer does not depend on solver details.
  */
 final class ScheduleService {
-
-    private static final int DAY_SHIFT_COUNT = 3;
-    private static final int NIGHT_SHIFT_COUNT = 2;
 
     private final EmployeeRepository employeeRepository;
 
@@ -46,20 +45,31 @@ final class ScheduleService {
         return createProblem(month, employees);
     }
 
-    /**
-     * Creates three day shifts and two night shifts for every date in the month.
-     */
+    /** Creates a schedule using the default three day shifts and two night shifts per date. */
     Schedule createProblem(YearMonth month, List<Employee> employees) {
+        return createProblem(month, employees, ShiftDemandRepository.defaultsForMonth(month));
+    }
+
+    /**
+     * Creates unassigned shift slots using the staffing demand configured for each date.
+     */
+    Schedule createProblem(YearMonth month, List<Employee> employees,
+                            Map<LocalDate, DailyShiftDemand> demands) {
         List<Shift> shifts = new ArrayList<>();
         int shiftId = 1;
 
         for (int day = 1; day <= month.lengthOfMonth(); day++) {
             LocalDate date = month.atDay(day);
+            DailyShiftDemand demand = demands.get(date);
+            if (demand == null) {
+                throw new IllegalArgumentException(
+                        "Brak zapotrzebowania na zmiany dla daty " + date + ".");
+            }
 
-            for (int index = 0; index < DAY_SHIFT_COUNT; index++) {
+            for (int index = 0; index < demand.dayCount(); index++) {
                 shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.DAY, null, false));
             }
-            for (int index = 0; index < NIGHT_SHIFT_COUNT; index++) {
+            for (int index = 0; index < demand.nightCount(); index++) {
                 shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.NIGHT, null, false));
             }
         }
