@@ -15,33 +15,27 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ButtonType;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import pl.uczelnia.harmonogram.domain.Employee;
 import pl.uczelnia.harmonogram.domain.Schedule;
 
 /**
- * Schedule screen: month selection, staffing requirements, solver actions, and manual day states.
+ * Schedule screen: month selection, solver actions, and manual day states.
  */
 final class ScheduleManagementPane extends BorderPane {
 
     private final List<Employee> employees;
     private final ScheduleService scheduleService;
     private final ScheduleRepository scheduleRepository;
-    private final ShiftRequirementGrid requirementGrid = new ShiftRequirementGrid();
     private final ScheduleTableBuilder tableBuilder;
     private final TableView<ScheduleRow> shiftTable = new TableView<>();
     private final ComboBox<Integer> yearBox = new ComboBox<>();
     private final ComboBox<Integer> monthBox = new ComboBox<>();
     private final Label scoreLabel = new Label("Brak wygenerowanego grafiku");
     private Schedule schedule;
-    private GridPane shiftRequirementsGrid;
-    private ScrollPane requirementsScrollPane;
     private ScheduleRow selectedScheduleRow;
     private LocalDate selectedScheduleDate;
 
@@ -56,7 +50,7 @@ final class ScheduleManagementPane extends BorderPane {
     }
 
     /**
-     * Assembles the month controls, staffing grid, and schedule table.
+     * Assembles the month controls and schedule table.
      */
     private void buildScreen() {
         YearMonth currentMonth = YearMonth.now();
@@ -79,16 +73,8 @@ final class ScheduleManagementPane extends BorderPane {
         controls.setPadding(new Insets(12));
 
         YearMonth month = selectedMonth();
-        shiftRequirementsGrid = requirementGrid.create(month);
-        requirementsScrollPane = new ScrollPane(shiftRequirementsGrid);
-        requirementsScrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        requirementsScrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        requirementsScrollPane.setFitToHeight(true);
-        VBox top = new VBox(8, controls, requirementsScrollPane);
-        top.setPadding(new Insets(0, 12, 12, 12));
-
         setCenter(shiftTable);
-        setTop(top);
+        setTop(controls);
         configureScheduleTable(month, schedule, true);
     }
 
@@ -98,8 +84,7 @@ final class ScheduleManagementPane extends BorderPane {
      */
     private void generateSchedule() {
         YearMonth month = selectedMonth();
-        Schedule problem = scheduleService.createProblem(month,
-                requirementGrid.dayShiftCounts(), requirementGrid.nightShiftCounts(), employees);
+        Schedule problem = scheduleService.createProblem(month, employees);
         int fixedShifts = employees.stream()
                 .filter(employee -> employee.getContractType() != Employee.ContractType.CONTRACTOR)
                 .mapToInt(employee -> requiredShifts(employee.getContractType()))
@@ -159,18 +144,14 @@ final class ScheduleManagementPane extends BorderPane {
     }
 
     /**
-     * Recreates unassigned shift entities for the selected month while retaining the employee
-     * pool and the user's per-date staffing requirements.
+     * Recreates unassigned shift entities for the selected month while retaining the employee pool.
      */
     private void refreshScheduleTable() {
         if (yearBox.getValue() == null || monthBox.getValue() == null) {
             return;
         }
         YearMonth month = selectedMonth();
-        schedule = scheduleService.createProblem(month, requirementGrid.dayShiftCounts(),
-                requirementGrid.nightShiftCounts(), employees);
-        shiftRequirementsGrid = requirementGrid.create(month);
-        requirementsScrollPane.setContent(shiftRequirementsGrid);
+        schedule = scheduleService.createProblem(month, employees);
         configureScheduleTable(month, schedule, true);
         scoreLabel.setText("Grafik: " + month);
     }

@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
@@ -21,6 +20,9 @@ import pl.uczelnia.harmonogram.solver.HarmonogramConstraintProvider;
  * Owns schedule creation and optimization so the JavaFX layer does not depend on solver details.
  */
 final class ScheduleService {
+
+    private static final int DAY_SHIFT_COUNT = 3;
+    private static final int NIGHT_SHIFT_COUNT = 2;
 
     private final EmployeeRepository employeeRepository;
 
@@ -40,27 +42,23 @@ final class ScheduleService {
                     "Nie udało się wczytać pracowników z katalogu data pakietu harmonogram.",
                     exception);
         }
-        return createProblem(month, Map.of(), Map.of(), employees);
+        return createProblem(month, employees);
     }
 
     /**
-     * Creates day and night shift entities using per-date staffing requirements.
-     * Missing dates retain the application's defaults of three day and two night shifts.
+     * Creates three day shifts and two night shifts for every date in the month.
      */
-    Schedule createProblem(YearMonth month, Map<LocalDate, Integer> dayShiftCounts,
-                           Map<LocalDate, Integer> nightShiftCounts, List<Employee> employees) {
+    Schedule createProblem(YearMonth month, List<Employee> employees) {
         List<Shift> shifts = new ArrayList<>();
         int shiftId = 1;
 
         for (int day = 1; day <= month.lengthOfMonth(); day++) {
             LocalDate date = month.atDay(day);
-            int dayShifts = dayShiftCounts.getOrDefault(date, 3);
-            int nightShifts = nightShiftCounts.getOrDefault(date, 2);
 
-            for (int index = 0; index < dayShifts; index++) {
+            for (int index = 0; index < DAY_SHIFT_COUNT; index++) {
                 shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.DAY, null));
             }
-            for (int index = 0; index < nightShifts; index++) {
+            for (int index = 0; index < NIGHT_SHIFT_COUNT; index++) {
                 shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.NIGHT, null));
             }
         }

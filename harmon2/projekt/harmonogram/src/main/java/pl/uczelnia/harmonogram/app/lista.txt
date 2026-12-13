@@ -1,12 +1,12 @@
 Proponowana kolejność:
 
-Szkielet projektu — pom.xml: Maven, JavaFX, Jackson, Timefold i JUnit.
-Model danych — Employee.java, Shift.java, potem Schedule.java. Najpierw zrozum, co opisuje pracownika, pojedynczą zmianę i cały grafik.
-Zapis i odczyt danych — najpierw EmployeeRepository.java, potem ScheduleRepository.java. Pierwszy obsługuje pracowników w JSON, drugi zapisane stany grafiku 
-dla miesięcy. Kolejność ma znaczenie: ScheduleRepository korzysta z metody pomocniczej w EmployeeRepository.
-Reguły układania grafiku — HarmonogramConstraintProvider.java. Dodawaj reguły pojedynczo, np. najpierw zakaz pracy w ustalony dzień wolny, potem wymagania 
-dotyczące zmian.
-Tworzenie i rozwiązywanie grafiku — ScheduleService.java. Ten serwis tworzy zmiany na miesiąc i przekazuje problem do Timefold.
+- Szkielet projektu — pom.xml: Maven, JavaFX, Jackson, Timefold i JUnit.
+- Model danych — Employee.java, Shift.java, potem Schedule.java. Najpierw zrozum, co opisuje pracownika, pojedynczą zmianę i cały grafik.
+- Zapis i odczyt danych — najpierw EmployeeRepository.java, potem ScheduleRepository.java. Pierwszy obsługuje pracowników w JSON, drugi zapisane stany grafiku 
+  dla miesięcy. Kolejność ma znaczenie: ScheduleRepository korzysta z metody pomocniczej w EmployeeRepository.
+  Reguły układania grafiku — HarmonogramConstraintProvider.java. Dodawaj reguły pojedynczo, np. najpierw zakaz pracy w ustalony dzień wolny, potem wymagania 
+  dotyczące zmian.
+  Tworzenie i rozwiązywanie grafiku — ScheduleService.java. Ten serwis tworzy zmiany na miesiąc i przekazuje problem do Timefold.
 Pomocniki widoku grafiku — ScheduleRow.java, ShiftRequirementGrid.java, a następnie ScheduleTableBuilder.java.
 Ekrany aplikacji — AppDialogs.java, EmployeeManagementPane.java, a potem ScheduleManagementPane.java.
 Połączenie elementów i uruchamianie — GuiApp.java łączy ekrany i serwisy; Main.java uruchamia aplikację.

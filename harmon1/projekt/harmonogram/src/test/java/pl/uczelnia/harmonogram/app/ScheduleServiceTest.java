@@ -7,7 +7,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,21 +20,19 @@ class ScheduleServiceTest {
     java.nio.file.Path tempDir;
 
     @Test
-    void createsMonthlyShiftsUsingOverridesAndDefaults() {
+    void createsThreeDayAndTwoNightShiftsForEveryDate() {
         ScheduleService service = new ScheduleService(
                 new EmployeeRepository(tempDir.resolve("employees.json")));
         YearMonth month = YearMonth.of(2024, 2);
-        LocalDate overriddenDate = month.atDay(1);
         List<Employee> employees = new ArrayList<>();
 
-        Schedule problem = service.createProblem(month, Map.of(overriddenDate, 1),
-                Map.of(overriddenDate, 0), employees);
+        Schedule problem = service.createProblem(month, employees);
 
-        assertEquals(141, problem.getShifts().size());
-        assertEquals(1, countShifts(problem, overriddenDate, Shift.ShiftType.DAY));
-        assertEquals(0, countShifts(problem, overriddenDate, Shift.ShiftType.NIGHT));
-        assertEquals(3, countShifts(problem, month.atDay(2), Shift.ShiftType.DAY));
-        assertEquals(2, countShifts(problem, month.atDay(2), Shift.ShiftType.NIGHT));
+        assertEquals(145, problem.getShifts().size());
+        assertEquals(3, countShifts(problem, month.atDay(1), Shift.ShiftType.DAY));
+        assertEquals(2, countShifts(problem, month.atDay(1), Shift.ShiftType.NIGHT));
+        assertEquals(3, countShifts(problem, month.atDay(29), Shift.ShiftType.DAY));
+        assertEquals(2, countShifts(problem, month.atDay(29), Shift.ShiftType.NIGHT));
         assertNotSame(employees, problem.getEmployees());
     }
 

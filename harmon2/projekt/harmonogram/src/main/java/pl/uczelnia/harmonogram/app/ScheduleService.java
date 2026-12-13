@@ -5,7 +5,6 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import ai.timefold.solver.core.api.solver.Solver;
 import ai.timefold.solver.core.api.solver.SolverFactory;
@@ -20,8 +19,10 @@ import pl.uczelnia.harmonogram.solver.HarmonogramConstraintProvider;
 /**
  * Owns schedule creation and optimization so the JavaFX layer does not depend on solver details.
  */
-
 final class ScheduleService {
+
+    private static final int DAY_SHIFT_COUNT = 3;
+    private static final int NIGHT_SHIFT_COUNT = 2;
 
     private final EmployeeRepository employeeRepository;
 
@@ -29,43 +30,50 @@ final class ScheduleService {
         this.employeeRepository = employeeRepository;
     }
 
-    Schedule createProblem(YearMonth month){
+    /**
+     * Creates an unassigned monthly schedule using the employees persisted by the application.
+     */
+    Schedule createProblem(YearMonth month) {
         List<Employee> employees;
         try {
             employees = employeeRepository.load();
         } catch (IOException exception) {
             throw new IllegalStateException(
-                "Nie udalo sie wczytac pracownikow z katalogu data pakietu.",exception);
+                    "Nie udało się wczytać pracowników z katalogu data pakietu harmonogram.",
+                    exception);
         }
-        return createProblem(month, Map.of(), Map.of(), employees);
+        return createProblem(month, employees);
     }
 
-    Schedule createProblem(
-        YearMonth month, 
-        Map<LocalDate, Integer> dayShiftCounts,
-        Map<LocalDate, Integer> nightShiftCounts, 
-        List<Employee> employees){
-            List<Shift> shifts = new ArrayList<>();
-            int shiftId = 1;
+    /**
+     * Creates three day shifts and two night shifts for every date in the month.
+     */
+    Schedule createProblem(YearMonth month, List<Employee> employees) {
+        List<Shift> shifts = new ArrayList<>();
+        int shiftId = 1;
 
-            for (int day = 1; day <= month.lengthOfMonth(); day++){
-                LocalDate date = month.atDay(day);
-                int dayShifts = dayShiftCounts.getOrDefault(date, 3);
-                int nightShifts = nightShiftCounts.getOrDefault(date, 2);
-                
-                for (int index = 0; index < dayShifts; index++){
-                    shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.DAY, null));
-                }
-                for (int index= 0; index < nightShifts; index++){
-                    shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.NIGHT, null));
-                }
+        for (int day = 1; day <= month.lengthOfMonth(); day++) {
+            LocalDate date = month.atDay(day);
+
+            for (int index = 0; index < DAY_SHIFT_COUNT; index++) {
+                shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.DAY, null));
             }
-
-            System.out.println("Wygenerowano " + shifts.size() + " zmian");
-            return new Schedule(new ArrayList<>(employees), shifts, null);
+            for (int index = 0; index < NIGHT_SHIFT_COUNT; index++) {
+                shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.NIGHT, null));
+            }
         }
 
+        System.out.println("Wygenerowano " + shifts.size() + " zmian do obsadzenia w miesiącu.");
+        // A separate list prevents solver-side solution changes from mutating the employee editor's
+        // shared source list.
+        return new Schedule(new ArrayList<>(employees), shifts, null);
+    }
+
+    /**
+     * Runs Timefold against the supplied problem and returns its best schedule.
+     */
     Schedule solve(Schedule problem) {
+        // Full assertions favor correctness diagnostics over runtime performance for this app.
         SolverConfig solverConfig = new SolverConfig()
                 .withSolutionClass(Schedule.class)
                 .withEntityClasses(Shift.class)
@@ -91,5 +99,4 @@ final class ScheduleService {
         }
         return solution;
     }
-
 }

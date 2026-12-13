@@ -1,0 +1,9 @@
+pl/uczelnia/harmonogram/app/AppDialogs.class
+pl/uczelnia/harmonogram/domain/Employee$ShiftPreference.class
+pl/uczelnia/harmonogram/domain/Employee$ContractType.class
+pl/uczelnia/harmonogram/app/EmployeeRepository.class
+pl/uczelnia/harmonogram/domain/Employee.class
+pl/uczelnia/harmonogram/domain/Employee$PresetShift.class
+pl/uczelnia/harmonogram/domain/Employee$WeeklyPreset.class
+pl/uczelnia/harmonogram/domain/Employee$WeeklyMode.class
+pl/uczelnia/harmonogram/app/EmployeeRepository$1.class

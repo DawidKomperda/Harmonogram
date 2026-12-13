@@ -1,6 +1,5 @@
 pl/uczelnia/harmonogram/app/EmployeeManagementPane.class
 pl/uczelnia/harmonogram/app/EmployeeRepository$1.class
-pl/uczelnia/harmonogram/app/ShiftRequirementGrid.class
 pl/uczelnia/harmonogram/app/EmployeeManagementPane$1.class
 pl/uczelnia/harmonogram/app/ScheduleRow.class
 pl/uczelnia/harmonogram/domain/Shift.class
@@ -22,6 +21,6 @@ pl/uczelnia/harmonogram/domain/Employee$ShiftPreference.class
 pl/uczelnia/harmonogram/app/ScheduleRepository.class
 pl/uczelnia/harmonogram/app/EmployeeManagementPane$2.class
 pl/uczelnia/harmonogram/app/EmployeeRepository.class
-pl/uczelnia/harmonogram/app/EmployeeManagementPane$4.class
 pl/uczelnia/harmonogram/app/ScheduleTableBuilder$1.class
+pl/uczelnia/harmonogram/app/EmployeeManagementPane$4.class
 pl/uczelnia/harmonogram/app/ScheduleManagementPane$1.class
