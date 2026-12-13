@@ -7,6 +7,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import javafx.concurrent.Task;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
@@ -21,7 +22,6 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import pl.uczelnia.harmonogram.domain.DailyShiftDemand;
 import pl.uczelnia.harmonogram.domain.Employee;
@@ -36,26 +36,35 @@ final class ScheduleManagementPane extends BorderPane {
     private final ScheduleService scheduleService;
     private final ScheduleRepository scheduleRepository;
     private final ShiftDemandRepository shiftDemandRepository;
+    private final MonthlyShiftQuotaRepository shiftQuotaRepository;
     private final ScheduleTableBuilder tableBuilder;
+    private final ScheduleSettingsBuilder settingsBuilder = new ScheduleSettingsBuilder();
     private final TableView<ScheduleRow> shiftTable = new TableView<>();
     private final GridPane demandTable = new GridPane();
+    private final VBox quotaContainer = new VBox();
     private final ComboBox<Integer> yearBox = new ComboBox<>();
     private final ComboBox<Integer> monthBox = new ComboBox<>();
     private final Label scoreLabel = new Label("Brak wygenerowanego grafiku");
+    private final Button generateButton = new Button("Generuj grafik");
+    private final Button deleteScheduleButton = new Button("Usuń grafik miesiąca");
     private Schedule schedule;
     private Map<LocalDate, DailyShiftDemand> shiftDemands;
+    private MonthlyShiftQuotas monthlyShiftQuotas = new MonthlyShiftQuotas();
     private boolean shiftDemandsLoaded;
+    private boolean monthlyShiftQuotasLoaded;
     private ScheduleRow selectedScheduleRow;
     private LocalDate selectedScheduleDate;
 
     ScheduleManagementPane(List<Employee> employees, Schedule initialSchedule,
                           ScheduleService scheduleService, ScheduleRepository scheduleRepository,
-                          ShiftDemandRepository shiftDemandRepository) {
+                          ShiftDemandRepository shiftDemandRepository,
+                          MonthlyShiftQuotaRepository shiftQuotaRepository) {
         this.employees = employees;
         this.schedule = initialSchedule;
         this.scheduleService = scheduleService;
         this.scheduleRepository = scheduleRepository;
         this.shiftDemandRepository = shiftDemandRepository;
+        this.shiftQuotaRepository = shiftQuotaRepository;
         this.tableBuilder = new ScheduleTableBuilder(scheduleRepository);
         buildScreen();
     }
@@ -74,8 +83,6 @@ final class ScheduleManagementPane extends BorderPane {
         yearBox.valueProperty().addListener((observable, oldValue, newValue) -> refreshScheduleTable());
         monthBox.valueProperty().addListener((observable, oldValue, newValue) -> refreshScheduleTable());
 
-        Button generateButton = new Button("Generuj grafik");
-        Button deleteScheduleButton = new Button("Usuń grafik miesiąca");
         deleteScheduleButton.setOnAction(event -> deleteCurrentMonthSchedule());
         generateButton.setOnAction(event -> generateSchedule());
 
@@ -83,10 +90,9 @@ final class ScheduleManagementPane extends BorderPane {
                 new Label("Miesiąc:"), monthBox, generateButton, deleteScheduleButton, scoreLabel);
         controls.setPadding(new Insets(12));
 
-        VBox scheduleContent = new VBox(0, shiftTable, demandTable);
-        VBox.setVgrow(shiftTable, Priority.ALWAYS);
+        VBox scheduleContent = new VBox(0, shiftTable, demandTable, quotaContainer);
         ScrollPane scheduleScrollPane = new ScrollPane(scheduleContent);
-        scheduleScrollPane.setFitToHeight(true);
+        scheduleScrollPane.setFitToHeight(false);
         scheduleScrollPane.setPannable(true);
         setCenter(scheduleScrollPane);
         setTop(controls);
@@ -104,32 +110,47 @@ final class ScheduleManagementPane extends BorderPane {
                     "Nie można wygenerować grafiku, ponieważ nie udało się wczytać obsady zmian.");
             return;
         }
-        Schedule problem = scheduleService.createProblem(month, employees, shiftDemands);
+        if (!monthlyShiftQuotasLoaded) {
+            AppDialogs.showInputError(
+                    "Nie można wygenerować grafiku, ponieważ nie udało się wczytać limitów zmian.");
+            return;
+        }
+        Schedule problem = scheduleService.createProblem(
+                month, employees, shiftDemands, monthlyShiftQuotas);
         int fixedShifts = employees.stream()
                 .filter(employee -> employee.getContractType() != Employee.ContractType.CONTRACTOR)
-                .mapToInt(employee -> requiredShifts(employee.getContractType()))
+                .mapToInt(employee ->
+                        monthlyShiftQuotas.getEmployeeTypeTargets().get(employee.getContractType()))
                 .sum();
+        int employeeTargets = monthlyEmployeeShiftTotal();
+        int demandCount = totalDemandedShifts();
+        if (employeeTargets < demandCount) {
+            AppDialogs.showScheduleWarning("Suma celów zmian pracowników (" + employeeTargets
+                    + ") jest mniejsza niż zapotrzebowanie (" + demandCount + "). "
+                    + "Grafik będzie kontynuowany, ale kontraktorzy mogą dostać więcej zmian "
+                    + "niż ich cel.");
+        }
+        int weekendDays = weekendDaysWithDemand(month);
         int weekendContractorShifts = (int) employees.stream()
                 .filter(employee -> employee.getContractType() == Employee.ContractType.CONTRACTOR)
                 .filter(employee -> employee.getWeeklyMode() == Employee.WeeklyMode.WEEKENDS_ONLY)
                 .filter(employee -> !employee.isWorkOnlyAsLastResort())
-                .count() * weekendDaysWithDemand(month);
-        int remainingShifts = problem.getShifts().size() - fixedShifts - weekendContractorShifts;
-        boolean hasAvailableEmployee = employees.stream()
-                .anyMatch(employee -> employee.getContractType() == Employee.ContractType.CONTRACTOR
-                        && employee.getWeeklyMode() != Employee.WeeklyMode.WEEKENDS_ONLY
-                        && !employee.isWorkOnlyAsLastResort());
+                .count() * weekendDays;
+        boolean hasAvailableContractor = employees.stream()
+                .filter(employee -> employee.getContractType() == Employee.ContractType.CONTRACTOR)
+                .anyMatch(employee ->
+                        employee.getWeeklyMode() != Employee.WeeklyMode.WEEKENDS_ONLY);
+        int remainingShifts = demandCount - fixedShifts - weekendContractorShifts;
         if (remainingShifts < 0) {
-            AppDialogs.showInputError("Zapotrzebowanie obejmuje " + problem.getShifts().size()
+            AppDialogs.showInputError("Zapotrzebowanie obejmuje " + demandCount
                     + " zmian, ale umowy wymagają co najmniej "
                     + (fixedShifts + weekendContractorShifts) + ".");
             return;
         }
-        if (remainingShifts > 0 && !hasAvailableEmployee) {
-            AppDialogs.showInputError("Po odjęciu " + fixedShifts
-                    + " zmian pracowników etatowych oraz " + weekendContractorShifts
-                    + " zmian weekendowych kontraktorów pozostaje " + remainingShifts
-                    + " zmian bez pracownika do ich obsadzenia.");
+        if (remainingShifts > 0 && !hasAvailableContractor) {
+            AppDialogs.showInputError("Zapotrzebowanie na " + demandCount + " zmian wymaga "
+                    + remainingShifts + " dodatkowych zmian kontraktorów, ale nie ma dostępnego "
+                    + "kontraktora do ich przydzielenia.");
             return;
         }
 
@@ -149,20 +170,71 @@ final class ScheduleManagementPane extends BorderPane {
             return;
         }
 
-        Schedule result = scheduleService.solve(problem);
-        if (result.getScore() == null || result.getScore().hardScore() != 0) {
-            String score = result.getScore() == null ? "brak wyniku" : result.getScore().toString();
-            AppDialogs.showInputError("Nie udało się wygenerować poprawnego grafiku. "
-                    + "Wynik hard musi wynosić 0, a wynosi: " + score);
-            scoreLabel.setText("Grafik odrzucony: " + score);
-            return;
-        }
+        runSolverInBackground(month, problem, manualStates);
+    }
 
-        schedule = result;
-        configureScheduleTable(month, result, false);
-        applyManualDayOffStates(month, manualStates);
-        scoreLabel.setText("Wynik: " + result.getScore());
-        saveScheduleStates(month);
+    private void runSolverInBackground(YearMonth month, Schedule problem,
+                                       Map<String, String> manualStates) {
+        generateButton.setDisable(true);
+        deleteScheduleButton.setDisable(true);
+        yearBox.setDisable(true);
+        monthBox.setDisable(true);
+        shiftTable.setDisable(true);
+        demandTable.setDisable(true);
+        quotaContainer.setDisable(true);
+        scoreLabel.setText("Układanie grafiku w tle...");
+
+        Task<Schedule> task = new Task<>() {
+            @Override
+            protected Schedule call() {
+                return scheduleService.solve(problem);
+            }
+        };
+        task.setOnSucceeded(event -> {
+            try {
+                Schedule result = task.getValue();
+                if (result.getScore() == null || result.getScore().hardScore() != 0) {
+                    String score = result.getScore() == null
+                            ? "brak wyniku" : result.getScore().toString();
+                    AppDialogs.showInputError("Nie udało się wygenerować poprawnego grafiku. "
+                            + "Wynik hard musi wynosić 0, a wynosi: " + score);
+                    scoreLabel.setText("Grafik odrzucony: " + score);
+                    return;
+                }
+
+                schedule = result;
+                configureScheduleTable(month, result, false);
+                applyManualDayOffStates(month, manualStates);
+                scoreLabel.setText("Wynik: " + result.getScore() + " | " + monthlyQuotaSummary());
+                saveScheduleStates(month);
+            } finally {
+                setGenerationControlsEnabled(true);
+            }
+        });
+        task.setOnFailed(event -> {
+            try {
+                Throwable failure = task.getException();
+                String message = failure == null ? "Nieznany błąd." : failure.getMessage();
+                AppDialogs.showInputError("Nie udało się wygenerować grafiku: " + message);
+                scoreLabel.setText("Błąd generowania grafiku: " + message);
+            } finally {
+                setGenerationControlsEnabled(true);
+            }
+        });
+
+        Thread solverThread = new Thread(task, "harmonogram-solver");
+        solverThread.setDaemon(true);
+        solverThread.start();
+    }
+
+    private void setGenerationControlsEnabled(boolean enabled) {
+        generateButton.setDisable(!enabled);
+        deleteScheduleButton.setDisable(!enabled);
+        yearBox.setDisable(!enabled);
+        monthBox.setDisable(!enabled);
+        shiftTable.setDisable(!enabled);
+        demandTable.setDisable(!enabled);
+        quotaContainer.setDisable(!enabled);
     }
 
     private void deleteCurrentMonthSchedule() {
@@ -202,17 +274,34 @@ final class ScheduleManagementPane extends BorderPane {
             shiftDemands = ShiftDemandRepository.defaultsForMonth(month);
             shiftDemandsLoaded = false;
         }
-        schedule = scheduleService.createProblem(month, employees, shiftDemands);
+        try {
+            monthlyShiftQuotas = shiftQuotaRepository.load(month);
+            monthlyShiftQuotas.ensureContractorDefaults(employees);
+            monthlyShiftQuotasLoaded = true;
+        } catch (IOException exception) {
+            AppDialogs.showStorageError("Nie udało się wczytać limitów zmian.", exception);
+            monthlyShiftQuotas = new MonthlyShiftQuotas();
+            monthlyShiftQuotas.ensureContractorDefaults(employees);
+            monthlyShiftQuotasLoaded = false;
+        }
+        schedule = scheduleService.createProblem(month, employees, shiftDemands, monthlyShiftQuotas);
         configureScheduleTable(month, schedule, true);
         scoreLabel.setText(shiftDemandsLoaded
-                ? "Grafik: " + month
+                ? "Grafik: " + month + " | " + monthlyQuotaSummary()
                 : "Nie wczytano zapotrzebowania: " + month);
     }
 
     private void configureScheduleTable(YearMonth month, Schedule result, boolean loadSavedStates) {
-        tableBuilder.configureDemandTable(demandTable, month, shiftDemands,
+        VBox quotaFields = settingsBuilder.configureQuotaTable(monthlyShiftQuotas,
+                (contractType, target) -> saveEmployeeTypeQuota(month, contractType, target));
+        quotaContainer.getChildren().setAll(
+                new Label("Suma zmian wszystkich pracowników: " + monthlyEmployeeShiftTotal()),
+                quotaFields);
+        quotaContainer.setSpacing(4);
+        quotaContainer.setPadding(new Insets(0, 8, 6, 8));
+        settingsBuilder.configureDemandTable(demandTable, month, shiftDemands,
                 (date, demand) -> saveShiftDemand(month, date, demand));
-        tableBuilder.configure(shiftTable, month, result, loadSavedStates,
+        tableBuilder.configure(shiftTable, month, result, monthlyShiftQuotas, loadSavedStates,
                 (row, date) -> row == selectedScheduleRow && date.equals(selectedScheduleDate),
                 (row, date) -> {
                     selectedScheduleRow = row;
@@ -220,7 +309,47 @@ final class ScheduleManagementPane extends BorderPane {
                     shiftTable.getSelectionModel().clearSelection();
                     shiftTable.refresh();
                     editScheduleCell(row, date);
-                });
+                },
+                (employee, target) -> saveContractorQuota(month, employee, target));
+    }
+
+    private void saveEmployeeTypeQuota(YearMonth month, Employee.ContractType contractType,
+                                       int target) {
+        Integer previousTarget = monthlyShiftQuotas.getEmployeeTypeTargets()
+                .put(contractType, target);
+        try {
+            shiftQuotaRepository.save(month, monthlyShiftQuotas);
+            monthlyShiftQuotasLoaded = true;
+            scoreLabel.setText("Limity zapisane — wygeneruj grafik ponownie. "
+                    + monthlyQuotaSummary());
+        } catch (IOException exception) {
+            monthlyShiftQuotas.getEmployeeTypeTargets().put(contractType, previousTarget);
+            AppDialogs.showStorageError("Nie udało się zapisać limitów zmian.", exception);
+        }
+        configureScheduleTable(month, schedule, true);
+    }
+
+    private void saveContractorQuota(YearMonth month, Employee employee, Integer target) {
+        Integer previousTarget = monthlyShiftQuotas.getContractorTargets().get(employee.getId());
+        if (target == null) {
+            monthlyShiftQuotas.getContractorTargets().remove(employee.getId());
+        } else {
+            monthlyShiftQuotas.getContractorTargets().put(employee.getId(), target);
+        }
+        try {
+            shiftQuotaRepository.save(month, monthlyShiftQuotas);
+            monthlyShiftQuotasLoaded = true;
+            scoreLabel.setText("Limity zapisane — wygeneruj grafik ponownie. "
+                    + monthlyQuotaSummary());
+        } catch (IOException exception) {
+            if (previousTarget == null) {
+                monthlyShiftQuotas.getContractorTargets().remove(employee.getId());
+            } else {
+                monthlyShiftQuotas.getContractorTargets().put(employee.getId(), previousTarget);
+            }
+            AppDialogs.showStorageError("Nie udało się zapisać limitów zmian.", exception);
+        }
+        configureScheduleTable(month, schedule, true);
     }
 
     private void saveShiftDemand(YearMonth month, LocalDate date, DailyShiftDemand demand) {
@@ -231,7 +360,7 @@ final class ScheduleManagementPane extends BorderPane {
             scoreLabel.setText("Obsada zmieniona — wygeneruj grafik ponownie.");
         } catch (IOException exception) {
             shiftDemands.put(date, previousDemand);
-            tableBuilder.configureDemandTable(demandTable, month, shiftDemands,
+            settingsBuilder.configureDemandTable(demandTable, month, shiftDemands,
                     (changedDate, changedDemand) ->
                             saveShiftDemand(month, changedDate, changedDemand));
             AppDialogs.showStorageError("Nie udało się zapisać liczby zmian.", exception);
@@ -320,19 +449,6 @@ final class ScheduleManagementPane extends BorderPane {
         return YearMonth.of(yearBox.getValue(), monthBox.getValue());
     }
 
-    /**
-     * Returns the monthly shift quota used for the pre-solver staffing feasibility check.
-     */
-    private int requiredShifts(Employee.ContractType contractType) {
-        return switch (contractType) {
-            case FULL_TIME -> 14;
-            case THREE_QUARTERS -> 10;
-            case PART_TIME -> 6;
-            case ONE_QUARTER -> 3;
-            case CONTRACTOR -> 0;
-        };
-    }
-
     /** Counts weekend dates with at least one requested shift for capacity estimates. */
     private int weekendDaysWithDemand(YearMonth month) {
         int weekendDays = 0;
@@ -346,5 +462,22 @@ final class ScheduleManagementPane extends BorderPane {
             }
         }
         return weekendDays;
+    }
+
+    private int totalDemandedShifts() {
+        return shiftDemands.values().stream()
+                .mapToInt(demand -> demand.dayCount() + demand.nightCount())
+                .sum();
+    }
+
+    private String monthlyQuotaSummary() {
+        return "Zapotrzebowanie: " + totalDemandedShifts()
+                + " | suma celów: " + monthlyEmployeeShiftTotal();
+    }
+
+    private int monthlyEmployeeShiftTotal() {
+        return employees.stream()
+                .mapToInt(monthlyShiftQuotas::targetFor)
+                .sum();
     }
 }

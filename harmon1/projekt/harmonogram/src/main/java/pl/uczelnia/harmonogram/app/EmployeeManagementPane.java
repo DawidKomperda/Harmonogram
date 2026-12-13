@@ -120,7 +120,7 @@ final class EmployeeManagementPane extends BorderPane {
         });
 
         editButton.setOnAction(event -> {
-            Employee selected = employeeTable.getSelectionModel().getSelectedItem();
+            Employee selected = employeeTabchce le.getSelectionModel().getSelectedItem();
             if (selected == null || idField.getText().isBlank() || nameField.getText().isBlank()) {
                 return;
             }

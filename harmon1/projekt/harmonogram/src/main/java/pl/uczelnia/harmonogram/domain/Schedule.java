@@ -31,6 +31,9 @@ public class Schedule {
     @ProblemFactCollectionProperty
     private List<ManualDayOff> manualDaysOff;
 
+    @ProblemFactCollectionProperty
+    private List<ShiftQuota> shiftQuotas;
+
     // Wynik oceniający jakość ułożonego grafiku
     @PlanningScore
     private HardSoftScore score;

@@ -1,15 +1,15 @@
 {
   "2026-12" : {
     "2026-12-01" : {
-      "dayCount" : 2,
-      "nightCount" : 1
+      "dayCount" : 3,
+      "nightCount" : 2
     },
     "2026-12-02" : {
       "dayCount" : 3,
       "nightCount" : 2
     },
     "2026-12-03" : {
-      "dayCount" : 4,
+      "dayCount" : 3,
       "nightCount" : 2
     },
     "2026-12-04" : {

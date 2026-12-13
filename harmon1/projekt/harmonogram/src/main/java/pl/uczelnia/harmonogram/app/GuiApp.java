@@ -23,6 +23,8 @@ public final class GuiApp extends Application {
                 new ScheduleRepository(ScheduleRepository.defaultPath());
         ShiftDemandRepository shiftDemandRepository =
                 new ShiftDemandRepository(ShiftDemandRepository.defaultPath());
+        MonthlyShiftQuotaRepository shiftQuotaRepository =
+                new MonthlyShiftQuotaRepository(MonthlyShiftQuotaRepository.defaultPath());
         ScheduleService scheduleService = new ScheduleService(employeeRepository);
         Schedule initialSchedule = scheduleService.createProblem(YearMonth.now());
 
@@ -30,7 +32,7 @@ public final class GuiApp extends Application {
                 new EmployeeManagementPane(initialSchedule.getEmployees(), employeeRepository);
         ScheduleManagementPane schedulePane = new ScheduleManagementPane(
                 initialSchedule.getEmployees(), initialSchedule, scheduleService,
-                scheduleRepository, shiftDemandRepository);
+                scheduleRepository, shiftDemandRepository, shiftQuotaRepository);
 
         TabPane tabs = new TabPane(
                 new Tab("Pracownicy", employeePane),

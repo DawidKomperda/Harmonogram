@@ -20,6 +20,14 @@ final class AppDialogs {
         alert.showAndWait();
     }
 
+    static void showScheduleWarning(String message) {
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle("Zapotrzebowanie a cele zmian");
+        alert.setHeaderText("Suma celów pracowników jest niższa od zapotrzebowania");
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     static void showStorageError(String message, IOException exception) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Błąd zapisu danych");

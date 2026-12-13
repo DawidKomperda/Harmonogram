@@ -17,6 +17,7 @@ import pl.uczelnia.harmonogram.domain.Employee;
 import pl.uczelnia.harmonogram.domain.ManualDayOff;
 import pl.uczelnia.harmonogram.domain.Schedule;
 import pl.uczelnia.harmonogram.domain.Shift;
+import pl.uczelnia.harmonogram.domain.ShiftQuota;
 import pl.uczelnia.harmonogram.solver.HarmonogramConstraintProvider;
 
 /**
@@ -55,6 +56,12 @@ final class ScheduleService {
      */
     Schedule createProblem(YearMonth month, List<Employee> employees,
                             Map<LocalDate, DailyShiftDemand> demands) {
+        return createProblem(month, employees, demands, new MonthlyShiftQuotas());
+    }
+
+    Schedule createProblem(YearMonth month, List<Employee> employees,
+                           Map<LocalDate, DailyShiftDemand> demands,
+                           MonthlyShiftQuotas monthlyShiftQuotas) {
         List<Shift> shifts = new ArrayList<>();
         int shiftId = 1;
 
@@ -77,7 +84,15 @@ final class ScheduleService {
         System.out.println("Wygenerowano " + shifts.size() + " zmian do obsadzenia w miesiącu.");
         // A separate list prevents solver-side solution changes from mutating the employee editor's
         // shared source list.
-        return new Schedule(new ArrayList<>(employees), shifts, new ArrayList<>(), null);
+        List<Employee> scheduleEmployees = new ArrayList<>(employees);
+        List<ShiftQuota> shiftQuotas = new ArrayList<>();
+        for (Employee employee : scheduleEmployees) {
+            Integer targetCount = monthlyShiftQuotas.targetFor(employee);
+            if (targetCount != null) {
+                shiftQuotas.add(new ShiftQuota(employee, targetCount));
+            }
+        }
+        return new Schedule(scheduleEmployees, shifts, new ArrayList<>(), shiftQuotas, null);
     }
 
     /**
@@ -147,7 +162,7 @@ final class ScheduleService {
                 .withSolutionClass(Schedule.class)
                 .withEntityClasses(Shift.class)
                 .withConstraintProviderClass(HarmonogramConstraintProvider.class)
-                .withEnvironmentMode(EnvironmentMode.FULL_ASSERT)
+                .withEnvironmentMode(EnvironmentMode.NO_ASSERT)
                 .withTerminationConfig(new TerminationConfig()
                         .withMinutesSpentLimit(5L)
                         .withBestScoreFeasible(true));

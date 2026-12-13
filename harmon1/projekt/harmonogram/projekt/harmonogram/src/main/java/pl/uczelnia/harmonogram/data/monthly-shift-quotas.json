@@ -1,0 +1,20 @@
+{
+  "2026-12" : {
+    "employeeTypeTargets" : {
+      "FULL_TIME" : 14,
+      "THREE_QUARTERS" : 10,
+      "PART_TIME" : 6,
+      "ONE_QUARTER" : 3
+    },
+    "contractorTargets" : {
+      "11" : 5,
+      "1" : 5,
+      "12" : 6,
+      "13" : 20,
+      "3" : 20,
+      "6" : 20,
+      "7" : 14,
+      "9" : 15
+    }
+  }
+}

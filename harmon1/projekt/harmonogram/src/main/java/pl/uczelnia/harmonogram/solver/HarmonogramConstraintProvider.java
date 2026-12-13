@@ -11,6 +11,7 @@ import ai.timefold.solver.core.api.score.stream.Joiners;
 import pl.uczelnia.harmonogram.domain.Employee;
 import pl.uczelnia.harmonogram.domain.ManualDayOff;
 import pl.uczelnia.harmonogram.domain.Shift;
+import pl.uczelnia.harmonogram.domain.ShiftQuota;
 
 public class HarmonogramConstraintProvider implements ConstraintProvider {
 
@@ -23,7 +24,8 @@ public class HarmonogramConstraintProvider implements ConstraintProvider {
                 absolutnyZakaz4ZmianPodRzad(constraintFactory),
                 przynajmniejJedenPracownikBistroNaZmianie(constraintFactory),
                 dokladnaLiczbaZmianWedlugUmowy(constraintFactory),
-                pracownikMusiMiecPrzydzielonaZmiane(constraintFactory),
+                contractorPreferujeDocelowaLiczbeZmian(constraintFactory),
+                pracownikZLimitemMusiMiecPrzydzielonaZmiane(constraintFactory),
                 kazdaZmianaMusiMiecPracownika(constraintFactory),
                 najwyzejJednaZmianaDziennie(constraintFactory),
                 zakazDniaPoNocyINocyPoDniu(constraintFactory),
@@ -111,22 +113,28 @@ public class HarmonogramConstraintProvider implements ConstraintProvider {
     private Constraint dokladnaLiczbaZmianWedlugUmowy(ConstraintFactory factory) {
         return factory.forEach(Shift.class)
                 .filter(shift -> shift.getEmployee() != null)
-                .filter(shift -> shift.getEmployee().getContractType() != Employee.ContractType.CONTRACTOR)
+                .filter(shift -> shift.getEmployee().getContractType()
+                        != Employee.ContractType.CONTRACTOR)
                 .groupBy(Shift::getEmployee, ConstraintCollectors.count())
-                .filter((employee, shiftCount) ->
-                        shiftCount != wymaganaLiczbaZmian(employee.getContractType()))
+                .join(ShiftQuota.class,
+                        Joiners.equal((employee, shiftCount) -> employee, ShiftQuota::getEmployee),
+                        Joiners.filtering((employee, shiftCount, quota) ->
+                                shiftCount != quota.getTargetCount()))
                 .penalize(HardSoftScore.ONE_HARD)
-                .asConstraint("Nieprawidlowa liczba zmian wedlug umowy");
+                .asConstraint("Nieprawidlowa liczba zmian wedlug limitu");
     }
 
-    private int wymaganaLiczbaZmian(Employee.ContractType contractType) {
-        return switch (contractType) {
-            case FULL_TIME -> 14;
-            case THREE_QUARTERS -> 10;
-            case PART_TIME -> 6;
-            case ONE_QUARTER -> 3;
-            case CONTRACTOR -> 0;
-        };
+    private Constraint contractorPreferujeDocelowaLiczbeZmian(ConstraintFactory factory) {
+        return factory.forEach(Shift.class)
+                .filter(shift -> shift.getEmployee() != null
+                        && shift.getEmployee().getContractType()
+                                == Employee.ContractType.CONTRACTOR)
+                .groupBy(Shift::getEmployee, ConstraintCollectors.count())
+                .join(ShiftQuota.class,
+                        Joiners.equal((employee, shiftCount) -> employee, ShiftQuota::getEmployee))
+                .penalize(HardSoftScore.ONE_SOFT, (employee, shiftCount, quota) ->
+                        Math.max(0, shiftCount - quota.getTargetCount()))
+                .asConstraint("Preferowana liczba zmian kontraktora");
     }
 
     private Constraint weekendowyKontraktorPracujeKazdegoDniaWeekendowego(ConstraintFactory factory) {
@@ -170,13 +178,15 @@ public class HarmonogramConstraintProvider implements ConstraintProvider {
                 && !employee.isWorkOnlyAsLastResort();
     }
 
-    private Constraint pracownikMusiMiecPrzydzielonaZmiane(ConstraintFactory factory) {
-        return factory.forEach(Employee.class)
-                .filter(employee -> employee.getContractType() != Employee.ContractType.CONTRACTOR)
+    private Constraint pracownikZLimitemMusiMiecPrzydzielonaZmiane(ConstraintFactory factory) {
+        return factory.forEach(ShiftQuota.class)
+                .filter(quota -> quota.getEmployee().getContractType()
+                                != Employee.ContractType.CONTRACTOR
+                        && quota.getTargetCount() > 0)
                 .ifNotExists(Shift.class,
-                        Joiners.equal(employee -> employee, Shift::getEmployee))
+                        Joiners.equal(ShiftQuota::getEmployee, Shift::getEmployee))
                 .penalize(HardSoftScore.ONE_HARD)
-                .asConstraint("Pracownik musi miec przydzielona zmiane");
+                .asConstraint("Pracownik z limitem musi miec przydzielona zmiane");
     }
 
     private Constraint kazdaZmianaMusiMiecPracownika(ConstraintFactory factory) {
