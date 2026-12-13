@@ -83,7 +83,7 @@ final class ScheduleManagementPane extends BorderPane {
                 new Label("Miesiąc:"), monthBox, generateButton, deleteScheduleButton, scoreLabel);
         controls.setPadding(new Insets(12));
 
-        VBox scheduleContent = new VBox(0, demandTable, shiftTable);
+        VBox scheduleContent = new VBox(0, shiftTable, demandTable);
         VBox.setVgrow(shiftTable, Priority.ALWAYS);
         ScrollPane scheduleScrollPane = new ScrollPane(scheduleContent);
         scheduleScrollPane.setFitToHeight(true);
