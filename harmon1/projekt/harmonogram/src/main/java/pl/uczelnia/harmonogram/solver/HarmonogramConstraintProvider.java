@@ -9,6 +9,7 @@ import ai.timefold.solver.core.api.score.stream.ConstraintFactory;
 import ai.timefold.solver.core.api.score.stream.ConstraintProvider;
 import ai.timefold.solver.core.api.score.stream.Joiners;
 import pl.uczelnia.harmonogram.domain.Employee;
+import pl.uczelnia.harmonogram.domain.ManualDayOff;
 import pl.uczelnia.harmonogram.domain.Shift;
 
 public class HarmonogramConstraintProvider implements ConstraintProvider {
@@ -17,6 +18,7 @@ public class HarmonogramConstraintProvider implements ConstraintProvider {
     public Constraint[] defineConstraints(ConstraintFactory constraintFactory) {
         return new Constraint[]{
                 pracownikNieMozePracowacWDzienWolny(constraintFactory),
+                pracownikNieMozePracowacWRecznieUstawionyDzienWolny(constraintFactory),
                 maksimum3ZmianyPodRzad(constraintFactory),
                 absolutnyZakaz4ZmianPodRzad(constraintFactory),
                 przynajmniejJedenPracownikBistroNaZmianie(constraintFactory),
@@ -45,6 +47,18 @@ public class HarmonogramConstraintProvider implements ConstraintProvider {
                 .penalize(HardSoftScore.ONE_HARD)
                 .asConstraint("Zakaz pracy w ustalony dzien wolny");
     }
+
+    private Constraint pracownikNieMozePracowacWRecznieUstawionyDzienWolny(
+            ConstraintFactory factory) {
+        return factory.forEach(Shift.class)
+                .filter(shift -> shift.getEmployee() != null)
+                .join(ManualDayOff.class,
+                        Joiners.equal(Shift::getEmployee, ManualDayOff::getEmployee),
+                        Joiners.equal(Shift::getDate, ManualDayOff::getDate))
+                .penalize(HardSoftScore.ONE_HARD)
+                .asConstraint("Zakaz pracy w recznie ustawiony dzien wolny");
+    }
+
     // --- 3 ZMIANY Z RZĘDU (SOFT) ---
     private Constraint maksimum3ZmianyPodRzad(ConstraintFactory factory) {
         return factory.forEach(Shift.class)
@@ -261,7 +275,8 @@ public class HarmonogramConstraintProvider implements ConstraintProvider {
             return false;
         }
         return presets.stream()
-                .anyMatch(preset -> preset.getDayOfWeek() == shift.getDate().getDayOfWeek()
+                .anyMatch(preset -> preset != null
+                        && preset.getDayOfWeek() == shift.getDate().getDayOfWeek()
                         && (preset.getShift() == Employee.PresetShift.BOTH
                         || (preset.getShift() == Employee.PresetShift.DAY
                         && shift.getShiftType() == Shift.ShiftType.DAY)

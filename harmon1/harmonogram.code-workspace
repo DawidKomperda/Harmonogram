@@ -10,6 +10,7 @@
             "java": "mvn -q compile exec:java"
         },
         "code-runner.cwd": "${workspaceFolder}",
-        "code-runner.runInTerminal": true
+        "code-runner.runInTerminal": true,
+        "java.compile.nullAnalysis.mode": "automatic"
     }
 }

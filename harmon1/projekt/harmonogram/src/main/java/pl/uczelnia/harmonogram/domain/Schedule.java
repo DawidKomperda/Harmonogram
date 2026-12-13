@@ -27,6 +27,10 @@ public class Schedule {
     @PlanningEntityCollectionProperty
     private List<Shift> shifts;
 
+    // Ręcznie zapisane dni wolne dla konkretnych dat są faktami ograniczającymi solvera.
+    @ProblemFactCollectionProperty
+    private List<ManualDayOff> manualDaysOff;
+
     // Wynik oceniający jakość ułożonego grafiku
     @PlanningScore
     private HardSoftScore score;

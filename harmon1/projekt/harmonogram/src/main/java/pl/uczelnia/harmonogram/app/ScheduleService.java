@@ -12,6 +12,7 @@ import ai.timefold.solver.core.config.solver.EnvironmentMode;
 import ai.timefold.solver.core.config.solver.SolverConfig;
 import ai.timefold.solver.core.config.solver.termination.TerminationConfig;
 import pl.uczelnia.harmonogram.domain.Employee;
+import pl.uczelnia.harmonogram.domain.ManualDayOff;
 import pl.uczelnia.harmonogram.domain.Schedule;
 import pl.uczelnia.harmonogram.domain.Shift;
 import pl.uczelnia.harmonogram.solver.HarmonogramConstraintProvider;
@@ -56,17 +57,75 @@ final class ScheduleService {
             LocalDate date = month.atDay(day);
 
             for (int index = 0; index < DAY_SHIFT_COUNT; index++) {
-                shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.DAY, null));
+                shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.DAY, null, false));
             }
             for (int index = 0; index < NIGHT_SHIFT_COUNT; index++) {
-                shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.NIGHT, null));
+                shifts.add(new Shift("S" + shiftId++, date, Shift.ShiftType.NIGHT, null, false));
             }
         }
 
         System.out.println("Wygenerowano " + shifts.size() + " zmian do obsadzenia w miesiącu.");
         // A separate list prevents solver-side solution changes from mutating the employee editor's
         // shared source list.
-        return new Schedule(new ArrayList<>(employees), shifts, null);
+        return new Schedule(new ArrayList<>(employees), shifts, new ArrayList<>(), null);
+    }
+
+    /**
+     * Converts saved manual cell states into solver inputs before optimization starts.
+     * D/N states pin a matching shift to its employee; OFF states become hard day-off facts.
+     */
+    void applySavedStates(Schedule problem, YearMonth month, java.util.Map<String, String> states) {
+        List<ManualDayOff> manualDaysOff = new ArrayList<>();
+
+        for (Employee employee : problem.getEmployees()) {
+            for (int day = 1; day <= month.lengthOfMonth(); day++) {
+                LocalDate date = month.atDay(day);
+                String state = states.get(employee.getId() + "|" + date);
+                if (state == null || state.isEmpty()) {
+                    continue;
+                }
+
+                if ("OFF".equals(state)) {
+                    if (!hasPresetDayOff(employee, date)) {
+                        manualDaysOff.add(new ManualDayOff(employee, date));
+                    }
+                    continue;
+                }
+
+                Shift.ShiftType shiftType = switch (state) {
+                    case "D" -> Shift.ShiftType.DAY;
+                    case "N" -> Shift.ShiftType.NIGHT;
+                    default -> throw new IllegalArgumentException(
+                            "Nieznany zapisany stan grafiku: " + state);
+                };
+
+                // Preset ma pierwszeństwo przed ewentualnym, starszym ręcznym D/N.
+                if (hasPresetDayOff(employee, date)) {
+                    continue;
+                }
+
+                Shift matchingShift = problem.getShifts().stream()
+                        .filter(shift -> shift.getDate().equals(date))
+                        .filter(shift -> shift.getShiftType() == shiftType)
+                        .filter(shift -> shift.getEmployee() == null)
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Nie można zachować ręcznego przypisania "
+                                        + employee.getFullName() + " na " + date
+                                        + ": brak wolnej zmiany typu " + state + "."));
+                matchingShift.setEmployee(employee);
+                matchingShift.setPinned(true);
+            }
+        }
+
+        problem.setManualDaysOff(manualDaysOff);
+    }
+
+    private boolean hasPresetDayOff(Employee employee, LocalDate date) {
+        return employee.getPresetDaysOff() != null
+                && employee.getPresetDaysOff().stream()
+                        .anyMatch(preset -> preset != null
+                                && preset.getDayOfWeek() == date.getDayOfWeek());
     }
 
     /**

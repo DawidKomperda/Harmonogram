@@ -4,6 +4,7 @@ import java.time.LocalDate;
 
 import ai.timefold.solver.core.api.domain.common.PlanningId;
 import ai.timefold.solver.core.api.domain.entity.PlanningEntity;
+import ai.timefold.solver.core.api.domain.entity.PlanningPin;
 import ai.timefold.solver.core.api.domain.variable.PlanningVariable;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -26,6 +27,10 @@ public class Shift {
 
     @PlanningVariable 
     private Employee employee;
+
+    // Ręcznie przypisane zmiany są zablokowane i solver nie może zmienić pracownika.
+    @PlanningPin
+    private boolean pinned;
 
 
     public enum ShiftType{

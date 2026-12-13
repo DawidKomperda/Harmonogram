@@ -107,6 +107,22 @@ final class ScheduleManagementPane extends BorderPane {
             return;
         }
 
+        Map<String, String> manualStates;
+        try {
+            manualStates = scheduleRepository.loadManualStates(month.toString());
+            scheduleRepository.saveManualStates(month.toString(), manualStates);
+        } catch (IOException exception) {
+            AppDialogs.showStorageError("Nie udało się wczytać zapisanych ręcznych zmian.", exception);
+            return;
+        }
+
+        try {
+            scheduleService.applySavedStates(problem, month, manualStates);
+        } catch (IllegalArgumentException exception) {
+            AppDialogs.showInputError(exception.getMessage());
+            return;
+        }
+
         Schedule result = scheduleService.solve(problem);
         if (result.getScore() == null || result.getScore().hardScore() != 0) {
             String score = result.getScore() == null ? "brak wyniku" : result.getScore().toString();
@@ -117,7 +133,8 @@ final class ScheduleManagementPane extends BorderPane {
         }
 
         schedule = result;
-        configureScheduleTable(month, result, true);
+        configureScheduleTable(month, result, false);
+        applyManualDayOffStates(month, manualStates);
         scoreLabel.setText("Wynik: " + result.getScore());
         saveScheduleStates(month);
     }
@@ -189,6 +206,18 @@ final class ScheduleManagementPane extends BorderPane {
         }
     }
 
+    private void applyManualDayOffStates(YearMonth month, Map<String, String> manualStates) {
+        for (ScheduleRow row : shiftTable.getItems()) {
+            for (int day = 1; day <= month.lengthOfMonth(); day++) {
+                LocalDate date = month.atDay(day);
+                String state = manualStates.get(ScheduleTableBuilder.stateKey(row.employee, date));
+                if ("OFF".equals(state)) {
+                    row.statesByDate.put(date, state);
+                }
+            }
+        }
+    }
+
     /**
      * Offers shift/day-off overrides while preventing work assignments on recurring preset days
      * off.
@@ -222,7 +251,14 @@ final class ScheduleManagementPane extends BorderPane {
             selectedScheduleRow = row;
             selectedScheduleDate = date;
             shiftTable.refresh();
-            saveScheduleStates(YearMonth.from(date));
+            YearMonth month = YearMonth.from(date);
+            saveScheduleStates(month);
+            try {
+                scheduleRepository.saveManualState(month.toString(),
+                        ScheduleTableBuilder.stateKey(row.employee, date), state);
+            } catch (IOException exception) {
+                AppDialogs.showStorageError("Nie udało się zapisać ręcznej zmiany.", exception);
+            }
         });
         return item;
     }
